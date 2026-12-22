@@ -25,6 +25,8 @@ class LibEncryption(obfuscator_category.IEncryptionObfuscator):
             stripped = line.strip()
             if stripped.startswith((".method ", ".end method")):
                 break
+            if not stripped or stripped.startswith((".", "#")):
+                continue
             match = util.const_string_pattern.search(line)
             if match and match.group("register") == register:
                 return match.group("string")

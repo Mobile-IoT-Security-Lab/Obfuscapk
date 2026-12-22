@@ -168,6 +168,16 @@ def perform_obfuscation(
             shutil.move(final_apk_path, new_final_path)
             final_apk_path = new_final_path
 
+            for mapping_file in obfuscation.mapping_files:
+                if os.path.isfile(mapping_file):
+                    new_mapping_path = os.path.join(
+                        output_dir, os.path.basename(mapping_file)
+                    )
+                    if os.path.abspath(mapping_file) != os.path.abspath(
+                        new_mapping_path
+                    ):
+                        shutil.move(mapping_file, new_mapping_path)
+
         logger.warning(f"Obfuscated APK is available at: {final_apk_path}")
 
     if (

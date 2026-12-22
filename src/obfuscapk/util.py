@@ -23,31 +23,6 @@ random.seed(random_seed)
 ########################################################################################
 
 
-def get_length_preserved_hash(identifier: str) -> str:
-    if not identifier or len(identifier) <= 2:
-        return identifier
-
-    identifier_md5 = get_string_md5(identifier)
-
-    first_char_alphabet = string.ascii_letters
-    other_chars_alphabet = string.ascii_letters + string.digits
-
-    h_val = int(identifier_md5, 16)
-
-    target_len = len(identifier)
-    result = first_char_alphabet[h_val % len(first_char_alphabet)]
-    h_val //= len(first_char_alphabet)
-
-    for _ in range(target_len - 1):
-        result += other_chars_alphabet[h_val % len(other_chars_alphabet)]
-        h_val //= len(other_chars_alphabet)
-
-    if len(result) < target_len:
-        result = result.ljust(target_len, "0")
-
-    return result[:target_len]
-
-
 # L<class_name>;  # Every class name starts with L and ends with ;
 class_name_pattern = re.compile(r"L[^():\s]+?;", re.UNICODE)
 

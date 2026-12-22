@@ -105,8 +105,11 @@ class ResStringEncryption(obfuscator_category.IEncryptionObfuscator):
             r"(?P<value>-?(?:0x[0-9a-fA-F]+|\d+))"
         )
         for line in reversed(lines[:index]):
-            if line.strip().startswith((".method ", ".end method")):
+            stripped = line.strip()
+            if stripped.startswith((".method ", ".end method")):
                 break
+            if not stripped or stripped.startswith((".", "#")):
+                continue
             field = util.field_usage_pattern.search(line)
             if field and field.group("field_param").strip() == register:
                 if (

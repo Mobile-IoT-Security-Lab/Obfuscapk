@@ -43,7 +43,8 @@ class ClassRename(obfuscator_category.IRenameObfuscator):
         self._reserved_class_names: Set[str] = set()
 
     def encrypt_identifier(self, identifier: str) -> str:
-        return util.get_length_preserved_hash(identifier)
+        identifier_md5 = util.get_string_md5(identifier)
+        return f"p{identifier_md5.lower()[:8]}"
 
     def slash_to_dot_notation_for_classes(
         self, rename_transformations: Dict[str, str]
@@ -742,10 +743,14 @@ class ClassRename(obfuscator_category.IRenameObfuscator):
                 smali_files, obfuscation_info.interactive
             )
 
-            out_dir = os.path.dirname(os.path.abspath(obfuscation_info.apk_path))
+            out_dir = os.path.dirname(
+                os.path.abspath(obfuscation_info.obfuscated_apk_path)
+            )
+            os.makedirs(out_dir, exist_ok=True)
             apk_name = os.path.splitext(os.path.basename(obfuscation_info.apk_path))[0]
             out_file = os.path.join(out_dir, f"{apk_name}_class_mapping.json")
             self.export_mapping(class_rename_transformations, out_file)
+            obfuscation_info.mapping_files.append(out_file)
 
             self.rename_class_usages_in_json_assets(
                 obfuscation_info.get_assets_directory(),
@@ -782,5 +787,5 @@ class ClassRename(obfuscator_category.IRenameObfuscator):
             obfuscation_info.used_obfuscators.append(self.__class__.__name__)
 
     def export_mapping(self, mapping: dict, out_file: str):
-        with open(out_file, "w") as f:
+        with open(out_file, "w", encoding="utf-8") as f:
             json.dump(mapping, f, indent=4)

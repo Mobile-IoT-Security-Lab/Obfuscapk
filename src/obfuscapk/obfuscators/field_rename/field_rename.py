@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 
+import json
 import logging
+import os
 from typing import List, Optional, Set, Tuple
 
 from obfuscapk import obfuscator_category, util
@@ -29,9 +31,6 @@ class FieldRename(obfuscator_category.IRenameObfuscator):
         self.protected_fields: Set[Tuple[str, str]] = set()
         self.protected_field_classes: Set[str] = set()
         self.has_unknown_field_reflection = False
-
-    def rename_field(self, field_name: str) -> str:
-        return util.get_length_preserved_hash(field_name)
 
     def get_field_key(self, class_name: str, field_name: str, field_type: str) -> str:
         return f"{class_name}->{field_name}:{field_type}"
@@ -428,6 +427,15 @@ class FieldRename(obfuscator_category.IRenameObfuscator):
                 obfuscation_info.interactive,
             )
 
+            out_dir = os.path.dirname(
+                os.path.abspath(obfuscation_info.obfuscated_apk_path)
+            )
+            os.makedirs(out_dir, exist_ok=True)
+            apk_name = os.path.splitext(os.path.basename(obfuscation_info.apk_path))[0]
+            out_file = os.path.join(out_dir, f"{apk_name}_field_mapping.json")
+            self.export_mapping(self.field_mapping, out_file)
+            obfuscation_info.mapping_files.append(out_file)
+
         except Exception as e:
             self.logger.error(
                 f'Error during execution of "{self.__class__.__name__}" obfuscator: {e}'
@@ -436,3 +444,7 @@ class FieldRename(obfuscator_category.IRenameObfuscator):
 
         finally:
             obfuscation_info.used_obfuscators.append(self.__class__.__name__)
+
+    def export_mapping(self, mapping: dict, out_file: str):
+        with open(out_file, "w", encoding="utf-8") as f:
+            json.dump(mapping, f, indent=4)

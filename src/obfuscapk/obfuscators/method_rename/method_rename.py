@@ -682,10 +682,14 @@ class MethodRename(obfuscator_category.IRenameObfuscator):
             )
             self.rewrite_xml_callback_names(resource_directory)
 
-            out_dir = os.path.dirname(os.path.abspath(obfuscation_info.apk_path))
+            out_dir = os.path.dirname(
+                os.path.abspath(obfuscation_info.obfuscated_apk_path)
+            )
+            os.makedirs(out_dir, exist_ok=True)
             apk_name = os.path.splitext(os.path.basename(obfuscation_info.apk_path))[0]
             out_file = os.path.join(out_dir, f"{apk_name}_method_mapping.json")
             self.export_mapping(self.method_mapping, out_file)
+            obfuscation_info.mapping_files.append(out_file)
 
         except Exception as e:
             self.logger.error(
@@ -697,5 +701,5 @@ class MethodRename(obfuscator_category.IRenameObfuscator):
             obfuscation_info.used_obfuscators.append(self.__class__.__name__)
 
     def export_mapping(self, mapping: dict, out_file: str):
-        with open(out_file, "w") as f:
+        with open(out_file, "w", encoding="utf-8") as f:
             json.dump(mapping, f, indent=4)

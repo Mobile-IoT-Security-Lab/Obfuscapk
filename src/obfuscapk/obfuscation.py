@@ -2,7 +2,6 @@
 
 import logging
 import os
-import re
 import secrets
 import string
 from typing import List, Set, Tuple, Union
@@ -62,6 +61,9 @@ class Obfuscation(object):
 
         # The list of obfuscators already used on the application.
         self.used_obfuscators: List[str] = []
+
+        # Paths to renaming mapping files generated during obfuscation.
+        self.mapping_files: List[str] = []
 
         # How many obfuscators will add new fields/methods during this obfuscation
         # operation.
@@ -331,8 +333,6 @@ class Obfuscation(object):
                 ]
                 self._smali_files = list(self._all_smali_files)
 
-                self.strip_debug_info()
-
                 # Path to the decoded manifest file.
                 self._manifest_file = os.path.join(
                     self._decoded_apk_path, "AndroidManifest.xml"
@@ -499,53 +499,6 @@ class Obfuscation(object):
             self._remaining_methods_per_obfuscator = remaining_methods
 
         return self._remaining_methods_per_obfuscator
-
-    def strip_debug_info(self) -> None:
-        self.logger.info("Stripping debug information from Smali files...")
-        debug_op_codes = [
-            ".line ",
-            ".source ",
-            ".local ",
-            ".end local",
-            ".restart local",
-            ".prologue",
-            ".epilogue",
-        ]
-        param_pattern = re.compile(r"\s+\.param\s(?P<register>[vp0-9]+)")
-
-        for smali_file in util.show_list_progress(
-            self._all_smali_files,
-            interactive=self.interactive,
-            description="Stripping debug information",
-        ):
-            needs_stripping = False
-            try:
-                with open(
-                    smali_file, "r", encoding="utf-8", errors="ignore"
-                ) as in_file:
-                    for line in in_file:
-                        if (
-                            any(op in line for op in debug_op_codes)
-                            or ".param " in line
-                        ):
-                            needs_stripping = True
-                            break
-            except Exception:
-                continue
-
-            if not needs_stripping:
-                continue
-
-            with util.inplace_edit_file(smali_file) as (in_file, out_file):
-                for line in in_file:
-                    if any(line.strip().startswith(op) for op in debug_op_codes):
-                        continue
-                    if line.strip().startswith(".param "):
-                        match = param_pattern.match(line)
-                        if match:
-                            out_file.write(f"{match.group()}\n")
-                            continue
-                    out_file.write(line)
 
     def repartition_smali(self, target_limit: int = 60000) -> None:
         """
